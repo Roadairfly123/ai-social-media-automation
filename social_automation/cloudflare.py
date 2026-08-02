@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import re
 from typing import Any
 
 from PIL import Image
@@ -91,6 +92,7 @@ class WorkersAI:
         raw = result.get("response") if isinstance(result, dict) else None
         if not raw:
             raise RuntimeError("Workers AI returned an empty image review")
+        parsed = None
         try:
             if isinstance(raw, dict):
                 parsed = raw
@@ -102,8 +104,22 @@ class WorkersAI:
                     cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}") + 1]
                 parsed = json.loads(cleaned)
             score = max(0.0, min(10.0, float(parsed["score"])))
-        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
-            raise RuntimeError("Workers AI returned an invalid image quality review") from exc
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError, AttributeError):
+            raw_text = str(raw)
+            score_match = re.search(
+                r"(?i)(?:score\s*[:=-]?\s*)?(10(?:\.0+)?|[0-9](?:\.[0-9]+)?)\s*(?:/\s*10|out\s+of\s+10)",
+                raw_text,
+            )
+            score = float(score_match.group(1)) if score_match else 0.0
+            parsed = {
+                "score": score,
+                "passed": score >= threshold,
+                "issues": [raw_text[:500]],
+                "improved_prompt": (
+                    f"{original_prompt} Correct every visible vehicle defect; preserve the exact model and "
+                    "photorealistic commercial automotive appearance."
+                ),
+            }
         return {
             "score": score,
             "passed": score >= threshold and bool(parsed.get("passed")),
