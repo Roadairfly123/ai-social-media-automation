@@ -1,0 +1,121 @@
+import hashlib
+import io
+import logging
+import random
+from datetime import date
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+from .cloudflare import WorkersAI
+from .config import Settings
+from .meta import MetaPublisher
+from .overlay import apply_brand_overlay
+from .storage import R2Storage
+
+LOGGER = logging.getLogger(__name__)
+STATE_KEY = "automation/post-state.json"
+
+
+def _theme(settings: Settings, run_date: date) -> str:
+    themes = settings.brand_config.get("content_themes") or [settings.business_type]
+    seed = int(hashlib.sha256(run_date.isoformat().encode()).hexdigest()[:8], 16)
+    return random.Random(seed).choice(themes)
+
+
+def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
+    theme = _theme(settings, run_date)
+    banned = ", ".join(settings.brand_config.get("prohibited_claims", []))
+    image_style = settings.brand_config.get("image_style", "realistic premium photography, no text")
+    image_prompt = (
+        f"Create a square promotional image for {settings.brand_name}, a {settings.business_type} business in "
+        f"{settings.target_location}. Theme: {theme}. Audience: {settings.target_audience}. Style: {image_style}."
+    )
+    caption_prompt = (
+        f"Write one social media caption under 700 characters for {settings.brand_name}. Promote {theme} in "
+        f"{settings.target_location}. Tone: {settings.brand_tone}. Include this exact call to action: "
+        f"'{settings.call_to_action}'. Include phone {settings.phone} and website {settings.website}. "
+        f"End with these hashtags: {settings.hashtags}. Do not use markdown headings or claims such as: {banned}."
+    )
+    return image_prompt, caption_prompt
+
+
+def _offline_content(settings: Settings, run_date: date) -> tuple[Image.Image, str]:
+    image = Image.new("RGB", (1080, 1080), settings.primary_color)
+    draw = ImageDraw.Draw(image)
+    draw.text((70, 400), f"DRY RUN\n{settings.brand_name}\n{_theme(settings, run_date)}", fill=settings.secondary_color)
+    caption = (
+        f"Explore {_theme(settings, run_date)} with {settings.brand_name}. {settings.call_to_action}. "
+        f"Call {settings.phone} or visit {settings.website}. {settings.hashtags}"
+    )
+    return image, caption
+
+
+def run(settings: Settings, run_date: date | None = None) -> dict:
+    run_date = run_date or date.today()
+    day = run_date.isoformat()
+    image_prompt, caption_prompt = _prompts(settings, run_date)
+    LOGGER.info("Starting daily post", extra={"event": "run_started", "run_date": day})
+
+    storage = None
+    state = {}
+    record = {}
+    if not settings.dry_run:
+        storage = R2Storage(
+            settings.r2_endpoint_url, settings.r2_access_key_id, settings.r2_secret_access_key,
+            settings.r2_bucket_name, settings.r2_public_base_url,
+        )
+        state = storage.load_json(STATE_KEY)
+        record = state.get(day, {})
+        if record.get("facebook_post_id") and record.get("instagram_media_id"):
+            LOGGER.info("Post already completed", extra={"event": "duplicate_skipped", "run_date": day})
+            return {"status": "skipped", "reason": "already_published", **record}
+
+    if settings.offline_dry_run:
+        source, caption = _offline_content(settings, run_date)
+    else:
+        ai = WorkersAI(
+            settings.cloudflare_account_id, settings.cloudflare_api_token,
+            settings.cloudflare_image_model, settings.cloudflare_text_model,
+        )
+        caption = ai.generate_caption(caption_prompt)
+        source = ai.generate_image(image_prompt)
+
+    caption = record.get("caption") or caption
+    final_image = apply_brand_overlay(
+        source, settings.brand_name, settings.call_to_action, settings.phone,
+        settings.primary_color, settings.secondary_color, settings.logo_path,
+    )
+    output_dir = Path("output")
+    output_dir.mkdir(exist_ok=True)
+    local_path = output_dir / f"post-{day}.jpg"
+    final_image.save(local_path, "JPEG", quality=92, optimize=True)
+
+    if settings.dry_run:
+        LOGGER.info("Dry run complete", extra={"event": "dry_run_complete", "run_date": day})
+        return {"status": "dry_run", "image": str(local_path), "caption": caption, "image_prompt": image_prompt}
+
+    assert storage is not None
+    object_key = f"posts/{day}/{hashlib.sha256(image_prompt.encode()).hexdigest()[:12]}.jpg"
+    buffer = io.BytesIO()
+    final_image.save(buffer, "JPEG", quality=92, optimize=True)
+    image_url = record.get("image_url") or storage.upload_image(object_key, buffer.getvalue())
+    record.update({"image_url": image_url, "caption": caption, "object_key": object_key})
+    state[day] = record
+    storage.save_json(STATE_KEY, state)
+
+    publisher = MetaPublisher(
+        settings.meta_graph_version, settings.meta_access_token,
+        settings.facebook_page_id, settings.instagram_account_id,
+    )
+    if not record.get("facebook_post_id"):
+        record["facebook_post_id"] = publisher.publish_facebook(image_url, caption)
+        state[day] = record
+        storage.save_json(STATE_KEY, state)
+        LOGGER.info("Published to Facebook", extra={"event": "published", "platform": "facebook", "post_id": record["facebook_post_id"]})
+    if not record.get("instagram_media_id"):
+        record["instagram_media_id"] = publisher.publish_instagram(image_url, caption)
+        state[day] = record
+        storage.save_json(STATE_KEY, state)
+        LOGGER.info("Published to Instagram", extra={"event": "published", "platform": "instagram", "post_id": record["instagram_media_id"]})
+    return {"status": "published", **record}
