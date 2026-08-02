@@ -36,6 +36,9 @@ class Settings:
     seo_primary_keyword: str
     logo_path: Path
     brand_config: dict
+    telegram_review_enabled: bool
+    telegram_bot_token: str
+    telegram_chat_id: str
     gemini_api_key: str
     gemini_text_model: str
     cloudflare_account_id: str
@@ -64,6 +67,7 @@ class Settings:
 
         ai_needed = not offline
         publish_needed = not dry_run
+        telegram_enabled = _bool("TELEGRAM_REVIEW_ENABLED", False)
         return cls(
             dry_run=dry_run,
             offline_dry_run=offline,
@@ -80,8 +84,11 @@ class Settings:
             call_to_action=os.getenv("CALL_TO_ACTION", "Learn more"),
             hashtags=os.getenv("HASHTAGS", ""),
             seo_primary_keyword=_required("SEO_PRIMARY_KEYWORD"),
-            logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.png")),
+            logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.jpg")),
             brand_config=brand_config,
+            telegram_review_enabled=telegram_enabled,
+            telegram_bot_token=maybe_required("TELEGRAM_BOT_TOKEN", telegram_enabled),
+            telegram_chat_id=maybe_required("TELEGRAM_CHAT_ID", telegram_enabled),
             gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed),
             gemini_text_model=os.getenv("GEMINI_TEXT_MODEL") or "gemini-3.6-flash",
             cloudflare_account_id=maybe_required("CLOUDFLARE_ACCOUNT_ID", ai_needed),

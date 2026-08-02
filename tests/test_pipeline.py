@@ -13,6 +13,7 @@ def settings(tmp_path: Path) -> Settings:
         phone="+91 123", website="https://example.com", call_to_action="Book today",
         hashtags="#Travel", seo_primary_keyword="self drive cars in Chandigarh", logo_path=tmp_path / "missing.png",
         brand_config={"content_themes": ["airport transfers"], "prohibited_claims": ["cheapest"]},
+        telegram_review_enabled=False, telegram_bot_token="", telegram_chat_id="",
         gemini_api_key="", gemini_text_model="gemini-3.6-flash",
         cloudflare_account_id="", cloudflare_api_token="", cloudflare_image_model="image",
         r2_access_key_id="", r2_secret_access_key="",

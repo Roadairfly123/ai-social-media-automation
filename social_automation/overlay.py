@@ -32,7 +32,10 @@ def apply_brand_overlay(
     draw.text((55, 1005), phone, font=_font(25), fill=secondary_color)
     if logo_path.is_file():
         logo = Image.open(logo_path).convert("RGBA")
-        logo.thumbnail((180, 150), Image.Resampling.LANCZOS)
-        overlay.alpha_composite(logo, (1080 - logo.width - 55, 890))
+        logo.thumbnail((180, 180), Image.Resampling.LANCZOS)
+        mask = Image.new("L", logo.size, 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, logo.width - 1, logo.height - 1), fill=255)
+        logo.putalpha(mask)
+        overlay.alpha_composite(logo, (1080 - logo.width - 55, 875))
     return Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
 
