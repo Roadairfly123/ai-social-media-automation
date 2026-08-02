@@ -28,9 +28,13 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
     theme = _theme(settings, run_date)
     banned = ", ".join(settings.brand_config.get("prohibited_claims", []))
     image_style = settings.brand_config.get("image_style", "realistic premium photography, no text")
-    image_prompt = (
-        f"Create a square promotional image for {settings.brand_name}, a {settings.business_type} business in "
-        f"{settings.target_location}. Theme: {theme}. Audience: {settings.target_audience}. Style: {image_style}."
+    image_prompt_request = (
+        f"Write one production-ready English text-to-image prompt for a square social post for "
+        f"{settings.brand_name}, a {settings.business_type} business in {settings.target_location}. Theme: {theme}. "
+        f"Audience: {settings.target_audience}. Required style: {image_style}. Describe a realistic car, location, "
+        f"composition, camera angle, lighting, and premium color mood. Leave clean negative space near the bottom "
+        f"for a separate brand overlay. Do not request text, typography, logos, watermarks, people with distorted "
+        f"features, impossible vehicle details, or unsafe driving. Return only the final image prompt."
     )
     caption_prompt = (
         f"Act as a local social-media SEO copywriter. Write one natural, conversion-focused caption under 700 "
@@ -43,7 +47,7 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
         f"End with these hashtags: {settings.hashtags}. Return only the finished caption, with no heading, notes, "
         f"quotation marks, or markdown. Never use claims such as: {banned}."
     )
-    return image_prompt, caption_prompt
+    return image_prompt_request, caption_prompt
 
 
 def _offline_content(settings: Settings, run_date: date) -> tuple[Image.Image, str]:
@@ -60,7 +64,7 @@ def _offline_content(settings: Settings, run_date: date) -> tuple[Image.Image, s
 def run(settings: Settings, run_date: date | None = None) -> dict:
     run_date = run_date or date.today()
     day = run_date.isoformat()
-    image_prompt, caption_prompt = _prompts(settings, run_date)
+    image_prompt_request, caption_prompt = _prompts(settings, run_date)
     LOGGER.info("Starting daily post", extra={"event": "run_started", "run_date": day})
 
     storage = None
@@ -79,16 +83,16 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
 
     if settings.offline_dry_run:
         source, caption = _offline_content(settings, run_date)
+        image_prompt = image_prompt_request
     else:
-        if settings.ai_provider == "gemini":
-            ai = GeminiAI(settings.gemini_api_key, settings.gemini_text_model, settings.gemini_image_model)
-        else:
-            ai = WorkersAI(
-                settings.cloudflare_account_id, settings.cloudflare_api_token,
-                settings.cloudflare_image_model, settings.cloudflare_text_model,
-            )
-        caption = ai.generate_caption(caption_prompt)
-        source = ai.generate_image(image_prompt)
+        gemini = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
+        caption = gemini.generate_caption(caption_prompt)
+        image_prompt = gemini.generate_image_prompt(image_prompt_request)
+        cloudflare = WorkersAI(
+            settings.cloudflare_account_id, settings.cloudflare_api_token,
+            settings.cloudflare_image_model, "",
+        )
+        source = cloudflare.generate_image(image_prompt)
 
     caption = record.get("caption") or caption
     final_image = apply_brand_overlay(

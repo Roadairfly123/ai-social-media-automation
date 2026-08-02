@@ -1,19 +1,14 @@
-import base64
-import io
-
 from google import genai
 from google.genai import errors
-from PIL import Image
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 
 class GeminiAI:
-    """Gemini text and image generation through Google's current GenAI SDK."""
+    """Gemini caption and image-prompt generation through Google's GenAI SDK."""
 
-    def __init__(self, api_key: str, text_model: str, image_model: str):
+    def __init__(self, api_key: str, text_model: str):
         self.client = genai.Client(api_key=api_key)
         self.text_model = text_model
-        self.image_model = image_model
 
     @retry(
         retry=retry_if_exception_type((errors.ServerError, TimeoutError, ConnectionError)),
@@ -38,21 +33,13 @@ class GeminiAI:
         stop=stop_after_attempt(5),
         reraise=True,
     )
-    def generate_image(self, prompt: str) -> Image.Image:
+    def generate_image_prompt(self, prompt: str) -> str:
         interaction = self.client.interactions.create(
-            model=self.image_model,
+            model=self.text_model,
             input=prompt,
-            response_format={
-                "type": "image",
-                "mime_type": "image/jpeg",
-                "aspect_ratio": "1:1",
-                "image_size": "1K",
-            },
+            generation_config={"thinking_level": "low"},
         )
-        output_image = interaction.output_image
-        if output_image is None or not output_image.data:
-            raise RuntimeError("Gemini returned no image")
-        raw = base64.b64decode(output_image.data)
-        image = Image.open(io.BytesIO(raw))
-        image.load()
-        return image.convert("RGB")
+        text = interaction.output_text
+        if not text or not text.strip():
+            raise RuntimeError("Gemini returned an empty image prompt")
+        return text.strip()
