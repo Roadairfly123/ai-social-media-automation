@@ -11,6 +11,8 @@
     "guaranteed lowest price",
     "number one"
   ],
+  "approved_fleet": [],
+  "market_reference_fleet_path": "config/market_reference_fleet.json",
   "image_style": "premium editorial travel photography, realistic Indian setting, clean composition, no text, no logos, no watermarks"
 }
 
