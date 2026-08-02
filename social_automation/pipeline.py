@@ -111,20 +111,23 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
         image_prompt = image_prompt_request
         quality_report = {"enabled": False, "passed": True, "score": None, "attempts": 0, "issues": []}
     else:
-        gemini = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
-        caption = gemini.generate_caption(caption_prompt)
-        image_prompt = gemini.generate_image_prompt(image_prompt_request)
         cloudflare = WorkersAI(
             settings.cloudflare_account_id, settings.cloudflare_api_token,
-            settings.cloudflare_image_model, "",
+            settings.cloudflare_image_model, settings.cloudflare_vision_model,
         )
+        if settings.content_ai_provider == "gemini":
+            content_ai = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
+        else:
+            content_ai = cloudflare
+        caption = content_ai.generate_caption(caption_prompt)
+        image_prompt = content_ai.generate_image_prompt(image_prompt_request)
         if settings.quality_gate_enabled:
             best = None
             reviews = []
             current_prompt = image_prompt
             for attempt in range(1, settings.quality_max_attempts + 1):
                 candidate = cloudflare.generate_image(current_prompt)
-                review = gemini.evaluate_image(candidate, current_prompt, settings.quality_min_score)
+                review = content_ai.evaluate_image(candidate, current_prompt, settings.quality_min_score)
                 review["attempt"] = attempt
                 reviews.append(review)
                 LOGGER.info(

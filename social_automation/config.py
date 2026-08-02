@@ -41,12 +41,14 @@ class Settings:
     telegram_chat_id: str
     gemini_api_key: str
     gemini_text_model: str
+    content_ai_provider: str
     quality_gate_enabled: bool
     quality_min_score: float
     quality_max_attempts: int
     cloudflare_account_id: str
     cloudflare_api_token: str
     cloudflare_image_model: str
+    cloudflare_vision_model: str
     r2_access_key_id: str
     r2_secret_access_key: str
     r2_bucket_name: str
@@ -69,6 +71,9 @@ class Settings:
             return _required(name) if needed else os.getenv(name, "").strip()
 
         ai_needed = not offline
+        content_ai_provider = os.getenv("CONTENT_AI_PROVIDER", "cloudflare").strip().lower()
+        if content_ai_provider not in {"cloudflare", "gemini"}:
+            raise ValueError("CONTENT_AI_PROVIDER must be 'cloudflare' or 'gemini'")
         publish_needed = not dry_run
         telegram_enabled = _bool("TELEGRAM_REVIEW_ENABLED", False)
         return cls(
@@ -92,14 +97,16 @@ class Settings:
             telegram_review_enabled=telegram_enabled,
             telegram_bot_token=maybe_required("TELEGRAM_BOT_TOKEN", telegram_enabled),
             telegram_chat_id=maybe_required("TELEGRAM_CHAT_ID", telegram_enabled),
-            gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed),
+            gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed and content_ai_provider == "gemini"),
             gemini_text_model=os.getenv("GEMINI_TEXT_MODEL") or "gemini-3.6-flash",
+            content_ai_provider=content_ai_provider,
             quality_gate_enabled=_bool("QUALITY_GATE_ENABLED", True),
             quality_min_score=float(os.getenv("QUALITY_MIN_SCORE", "8.0")),
             quality_max_attempts=max(1, min(5, int(os.getenv("QUALITY_MAX_ATTEMPTS", "3")))),
             cloudflare_account_id=maybe_required("CLOUDFLARE_ACCOUNT_ID", ai_needed),
             cloudflare_api_token=maybe_required("CLOUDFLARE_API_TOKEN", ai_needed),
             cloudflare_image_model=os.getenv("CLOUDFLARE_IMAGE_MODEL") or "@cf/black-forest-labs/flux-1-schnell",
+            cloudflare_vision_model=os.getenv("CLOUDFLARE_VISION_MODEL") or "@cf/meta/llama-3.2-11b-vision-instruct",
             r2_access_key_id=maybe_required("R2_ACCESS_KEY_ID", publish_needed),
             r2_secret_access_key=maybe_required("R2_SECRET_ACCESS_KEY", publish_needed),
             r2_bucket_name=maybe_required("R2_BUCKET_NAME", publish_needed),

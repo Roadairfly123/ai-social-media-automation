@@ -1,13 +1,13 @@
 # AI Social Media Automation
 
-Production-oriented Python automation that uses Google Gemini for SEO copy and image-prompt writing, Cloudflare Workers AI Flux for image generation, and Telegram as a human review inbox. Cloudflare R2 and Meta publishing code remains available for a later, explicitly enabled production phase. No passwords or browser automation are used.
+Production-oriented Python automation that uses Cloudflare Llama Vision for SEO copy, image-prompt writing, and visual review; Cloudflare Flux for image generation; and Telegram as a human review inbox. Gemini remains an optional fallback. Cloudflare R2 and Meta publishing code remains available for a later, explicitly enabled production phase. No passwords or browser automation are used.
 
 ## What it does
 
 1. Selects a deterministic content theme for the date.
-2. Uses Gemini to write a locally SEO-friendly caption and a detailed, guarded image prompt.
+2. Uses Cloudflare Llama Vision to write a locally SEO-friendly caption and a detailed, guarded image prompt.
 3. Uses Cloudflare Flux to generate the text-free square source image from that prompt.
-4. Uses Gemini Vision as a quality gate; weak images are regenerated with a corrected prompt, up to three times.
+4. Uses Cloudflare Llama Vision as a quality gate; weak images are regenerated with a corrected prompt, up to three times.
 5. Crops the best image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and approved logo.
 6. Sends the image, caption, quality score, attempt count, and exact prompt to Telegram for review.
 7. Keeps Meta/R2 publishing disabled while the workflow safety lock is active.
@@ -16,13 +16,13 @@ HTTP calls retry transient failures and rate limits with exponential backoff. JS
 
 ## AI image quality gate
 
-`QUALITY_GATE_ENABLED=true` reviews every raw Flux image before branding. Gemini rejects malformed vehicle details, blur, random text or watermarks, unsafe scenes, awkward crops, and images without clean overlay space. A failed review supplies a corrected prompt for the next Flux attempt. `QUALITY_MIN_SCORE` defaults to `8.0`, and `QUALITY_MAX_ATTEMPTS` defaults to `3` (maximum `5`). If no attempt passes, the highest-scoring image is still delivered to Telegram with **MANUAL REVIEW REQUIRED**, so the workflow remains reviewable instead of silently failing.
+`QUALITY_GATE_ENABLED=true` reviews every raw Flux image before branding. Llama Vision rejects malformed vehicle details, blur, random text or watermarks, unsafe scenes, awkward crops, and images without clean overlay space. A failed review supplies a corrected prompt for the next Flux attempt. `QUALITY_MIN_SCORE` defaults to `8.0`, and `QUALITY_MAX_ATTEMPTS` defaults to `3` (maximum `5`). If no attempt passes, the highest-scoring image is still delivered to Telegram with **MANUAL REVIEW REQUIRED**, so the workflow remains reviewable instead of silently failing.
 
 ## Safety model
 
 - `DRY_RUN=true` generates the image and caption locally but does not touch R2 or Meta.
 - With `TELEGRAM_REVIEW_ENABLED=true`, the dry run sends the review package to the configured Telegram chat.
-- `OFFLINE_DRY_RUN=true` also avoids Gemini and Workers AI and generates a placeholder preview. This is useful for setup checks and tests.
+- `OFFLINE_DRY_RUN=true` avoids all external AI calls and generates a placeholder preview. This is useful for setup checks and tests.
 - Production mode validates required credentials at startup.
 - Secrets belong in GitHub Actions secrets, never in source files.
 - The workflow has read-only repository permissions and a concurrency lock.

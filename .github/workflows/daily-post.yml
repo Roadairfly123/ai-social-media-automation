@@ -45,12 +45,14 @@ jobs:
       SEO_PRIMARY_KEYWORD: ${{ vars.SEO_PRIMARY_KEYWORD }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
+      CONTENT_AI_PROVIDER: "cloudflare"
       QUALITY_GATE_ENABLED: "true"
       QUALITY_MIN_SCORE: ${{ vars.QUALITY_MIN_SCORE || '8.0' }}
       QUALITY_MAX_ATTEMPTS: ${{ vars.QUALITY_MAX_ATTEMPTS || '3' }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_IMAGE_MODEL: ${{ vars.CLOUDFLARE_IMAGE_MODEL }}
+      CLOUDFLARE_VISION_MODEL: ${{ vars.CLOUDFLARE_VISION_MODEL || '@cf/meta/llama-3.2-11b-vision-instruct' }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}

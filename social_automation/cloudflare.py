@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 from typing import Any
 
 from PIL import Image
@@ -21,13 +22,62 @@ class WorkersAI:
         return response
 
     def generate_caption(self, prompt: str) -> str:
-        response = self._post(self.text_model, {"prompt": prompt, "max_tokens": 250})
+        response = self._post(
+            self.text_model,
+            {"messages": [{"role": "user", "content": prompt}], "max_tokens": 900, "temperature": 0.4},
+        )
         data = response.json()
         result = data.get("result", data)
         text = result.get("response") if isinstance(result, dict) else None
         if not text or not text.strip():
             raise RuntimeError("Workers AI returned an empty caption")
         return text.strip()
+
+    def generate_image_prompt(self, prompt: str) -> str:
+        return self.generate_caption(prompt)
+
+    def evaluate_image(self, image: Image.Image, original_prompt: str, threshold: float) -> dict:
+        buffer = io.BytesIO()
+        image.convert("RGB").save(buffer, "JPEG", quality=90)
+        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+        review_prompt = (
+            "You are a strict quality-control reviewer for a premium car-rental advertisement. "
+            "Inspect the attached AI-generated source image before any text overlay. Score it from 0 to 10. "
+            "Reject distorted wheels, impossible body panels, duplicated parts, blur, low detail, the wrong "
+            "vehicle model or body style, random text, logos, watermarks, CGI/plastic appearance, unsafe driving, "
+            "awkward cropping, malformed people, or insufficient clean space near the bottom. "
+            f"The intended prompt was: {original_prompt}\nIt passes only when score >= {threshold}. "
+            "Return JSON only with score (number), passed (boolean), issues (array of short strings), and "
+            "improved_prompt (a complete replacement prompt)."
+        )
+        response = self._post(
+            self.text_model,
+            {
+                "messages": [{"role": "user", "content": review_prompt}],
+                "image": f"data:image/jpeg;base64,{encoded}",
+                "max_tokens": 900,
+                "temperature": 0.1,
+            },
+        )
+        data = response.json()
+        result = data.get("result", data)
+        raw = result.get("response") if isinstance(result, dict) else None
+        if not raw:
+            raise RuntimeError("Workers AI returned an empty image review")
+        cleaned = raw.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+        try:
+            parsed = json.loads(cleaned)
+            score = max(0.0, min(10.0, float(parsed["score"])))
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Workers AI returned an invalid image quality review") from exc
+        return {
+            "score": score,
+            "passed": score >= threshold and bool(parsed.get("passed")),
+            "issues": [str(item)[:160] for item in parsed.get("issues", [])][:8],
+            "improved_prompt": str(parsed.get("improved_prompt") or original_prompt).strip(),
+        }
 
     def generate_image(self, prompt: str) -> Image.Image:
         response = self._post(self.image_model, {"prompt": prompt, "num_steps": 8})
