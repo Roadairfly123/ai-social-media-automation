@@ -85,6 +85,7 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
     if settings.offline_dry_run:
         source, caption = _offline_content(settings, run_date)
         image_prompt = image_prompt_request
+        quality_report = {"enabled": False, "passed": True, "score": None, "attempts": 0, "issues": []}
     else:
         gemini = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
         caption = gemini.generate_caption(caption_prompt)
@@ -93,7 +94,39 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
             settings.cloudflare_account_id, settings.cloudflare_api_token,
             settings.cloudflare_image_model, "",
         )
-        source = cloudflare.generate_image(image_prompt)
+        if settings.quality_gate_enabled:
+            best = None
+            reviews = []
+            current_prompt = image_prompt
+            for attempt in range(1, settings.quality_max_attempts + 1):
+                candidate = cloudflare.generate_image(current_prompt)
+                review = gemini.evaluate_image(candidate, current_prompt, settings.quality_min_score)
+                review["attempt"] = attempt
+                reviews.append(review)
+                LOGGER.info(
+                    "Image quality reviewed",
+                    extra={
+                        "event": "quality_reviewed", "run_date": day, "attempt": attempt,
+                        "score": review["score"], "passed": review["passed"],
+                    },
+                )
+                if best is None or review["score"] > best[1]["score"]:
+                    best = (candidate, review, current_prompt)
+                if review["passed"]:
+                    break
+                current_prompt = review["improved_prompt"]
+            assert best is not None
+            source, selected_review, image_prompt = best
+            quality_report = {
+                "enabled": True,
+                "passed": selected_review["passed"],
+                "score": selected_review["score"],
+                "attempts": len(reviews),
+                "issues": selected_review["issues"],
+            }
+        else:
+            source = cloudflare.generate_image(image_prompt)
+            quality_report = {"enabled": False, "passed": True, "score": None, "attempts": 1, "issues": []}
 
     caption = record.get("caption") or caption
     final_image = apply_brand_overlay(
@@ -110,7 +143,7 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
         if settings.telegram_review_enabled:
             telegram_result = TelegramReviewer(
                 settings.telegram_bot_token, settings.telegram_chat_id
-            ).send_review(local_path, caption, image_prompt, day)
+            ).send_review(local_path, caption, image_prompt, day, quality_report)
             LOGGER.info(
                 "Sent review to Telegram",
                 extra={"event": "telegram_review_sent", "run_date": day},
@@ -121,6 +154,7 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
             "image": str(local_path),
             "caption": caption,
             "image_prompt": image_prompt,
+            "quality": quality_report,
             **telegram_result,
         }
 

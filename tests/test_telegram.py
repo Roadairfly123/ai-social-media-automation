@@ -29,9 +29,13 @@ def test_sends_photo_caption_and_prompt(tmp_path: Path):
     reviewer = TelegramReviewer("token", "123")
     reviewer.session = FakeSession()
 
-    result = reviewer.send_review(image_path, "caption", "prompt", "2026-08-02")
+    result = reviewer.send_review(
+        image_path, "caption", "prompt", "2026-08-02",
+        {"enabled": True, "passed": True, "score": 8.7, "attempts": 2, "issues": []},
+    )
 
     assert result == {"photo_message_id": "1", "prompt_message_id": "2"}
     assert reviewer.session.calls[0][0].endswith("/sendPhoto")
     assert reviewer.session.calls[1][0].endswith("/sendMessage")
     assert reviewer.session.calls[0][1]["data"]["chat_id"] == "123"
+    assert "Quality: PASS | 8.7/10 | 2 attempt(s)" in reviewer.session.calls[0][1]["data"]["caption"]
