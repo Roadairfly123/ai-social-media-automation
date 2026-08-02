@@ -42,6 +42,8 @@ copy .env.example .env  # Windows
 
 Edit `.env`, leaving `DRY_RUN=true`. Customize `config/brand.json`. The approved brand logo is stored at `assets/logo.jpg`; the automation uses that exact file on every post rather than asking AI to recreate it.
 
+`config/market_reference_fleet.json` is competitor research only. Its cars, specifications, and price snapshot must never be advertised as Road Air Fly inventory. Add a car to `approved_fleet` in `config/brand.json` only after the business owner confirms that the exact vehicle is genuinely available.
+
 For a credential-free preview:
 
 ```bash

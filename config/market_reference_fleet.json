@@ -1,0 +1,29 @@
+{
+  "source": "https://odac24.in/cars/",
+  "captured_on": "2026-08-02",
+  "purpose": "Competitor market research and content planning only",
+  "usage_rule": "Do not present any vehicle, specification, model year, or price as a Road Air Fly offering until the owner adds it to approved_fleet in config/brand.json.",
+  "vehicles": [
+    {"name": "Maruti Alto K10", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 1200},
+    {"name": "Maruti Celerio", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 1500},
+    {"name": "Hyundai i10", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 1500},
+    {"name": "Maruti Swift", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 1800},
+    {"name": "Hyundai i20", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 1800},
+    {"name": "Maruti Baleno", "category": "Hatchback", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 2000},
+    {"name": "Maruti Swift Dzire", "category": "Sedan", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 2000},
+    {"name": "Honda Amaze", "category": "Sedan", "seats": 5, "transmission": "Automatic", "fuel": "Petrol", "competitor_daily_rate_inr": 2500},
+    {"name": "Honda City", "category": "Sedan", "seats": 5, "transmission": "Automatic", "fuel": "Petrol", "competitor_daily_rate_inr": 3000},
+    {"name": "Maruti Brezza", "category": "Compact SUV", "seats": 5, "transmission": "Manual", "fuel": "Petrol", "competitor_daily_rate_inr": 2500},
+    {"name": "Hyundai Venue", "category": "Compact SUV", "seats": 5, "transmission": "Automatic", "fuel": "Petrol", "competitor_daily_rate_inr": 3000},
+    {"name": "Hyundai Creta", "category": "SUV", "seats": 5, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 3500},
+    {"name": "Mahindra Scorpio Classic", "category": "SUV", "seats": 7, "transmission": "Manual", "fuel": "Diesel", "competitor_daily_rate_inr": 4000},
+    {"name": "Toyota Innova Crysta", "category": "MPV", "seats": 7, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 4500},
+    {"name": "Mahindra XUV500", "category": "SUV", "seats": 7, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 5000},
+    {"name": "Mahindra Thar", "category": "Off-road SUV", "seats": 4, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 4500},
+    {"name": "Mahindra Thar Roxx", "category": "Off-road SUV", "seats": 5, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 5500},
+    {"name": "Mahindra Scorpio N", "category": "SUV", "seats": 7, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 5500},
+    {"name": "Toyota Fortuner Legender", "category": "Premium SUV", "seats": 7, "transmission": "Automatic", "fuel": "Diesel", "competitor_daily_rate_inr": 7000},
+    {"name": "Jeep Wrangler Rubicon", "category": "Luxury off-road SUV", "seats": 5, "transmission": "Automatic", "fuel": "Petrol", "competitor_daily_rate_inr": 25000},
+    {"name": "Land Rover Defender", "category": "Luxury SUV", "seats": 5, "transmission": "Automatic", "fuel": "Petrol", "competitor_daily_rate_inr": 50000}
+  ]
+}
