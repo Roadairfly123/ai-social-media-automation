@@ -15,9 +15,22 @@ class WorkersAI:
         self.text_model = text_model
         self.session = retrying_session()
         self.session.headers.update({"Authorization": f"Bearer {token}"})
+        self._vision_license_accepted = False
 
     def _post(self, model: str, payload: dict[str, Any]):
         response = self.session.post(f"{self.base}/{model}", json=payload, timeout=(10, 120))
+        if (
+            model == self.text_model
+            and not self._vision_license_accepted
+            and response.status_code in {400, 403}
+            and any(word in response.text.lower() for word in ("license", "acceptable use", "agree"))
+        ):
+            acceptance = self.session.post(
+                f"{self.base}/{model}", json={"prompt": "agree"}, timeout=(10, 120)
+            )
+            acceptance.raise_for_status()
+            self._vision_license_accepted = True
+            response = self.session.post(f"{self.base}/{model}", json=payload, timeout=(10, 120))
         response.raise_for_status()
         return response
 
