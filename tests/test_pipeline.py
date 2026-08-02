@@ -11,7 +11,7 @@ def settings(tmp_path: Path) -> Settings:
         business_type="car rental", target_location="Chandigarh", target_audience="families",
         brand_tone="professional", primary_color="#0B1F3A", secondary_color="#FFFFFF",
         phone="+91 123", website="https://example.com", call_to_action="Book today",
-        hashtags="#Travel", logo_path=tmp_path / "missing.png",
+        hashtags="#Travel", seo_primary_keyword="self drive cars in Chandigarh", logo_path=tmp_path / "missing.png",
         brand_config={"content_themes": ["airport transfers"], "prohibited_claims": ["cheapest"]},
         gemini_api_key="", gemini_text_model="gemini-3.6-flash", gemini_image_model="gemini-3.1-flash-image",
         cloudflare_account_id="", cloudflare_api_token="", cloudflare_image_model="image",
@@ -29,6 +29,7 @@ def test_prompts_are_deterministic(tmp_path):
 def test_caption_prompt_has_local_seo_and_claim_guardrails(tmp_path):
     _, caption_prompt = _prompts(settings(tmp_path), date(2026, 8, 2))
     assert "Chandigarh" in caption_prompt
+    assert "self drive cars in Chandigarh" in caption_prompt
     assert "without keyword stuffing" in caption_prompt
     assert "unverifiable" in caption_prompt
     assert "cheapest" in caption_prompt

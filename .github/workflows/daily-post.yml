@@ -39,6 +39,7 @@ jobs:
       WEBSITE: ${{ vars.WEBSITE }}
       CALL_TO_ACTION: ${{ vars.CALL_TO_ACTION }}
       HASHTAGS: ${{ vars.HASHTAGS }}
+      SEO_PRIMARY_KEYWORD: ${{ vars.SEO_PRIMARY_KEYWORD }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
       GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}

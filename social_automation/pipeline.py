@@ -35,8 +35,9 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
     caption_prompt = (
         f"Act as a local social-media SEO copywriter. Write one natural, conversion-focused caption under 700 "
         f"characters for {settings.brand_name}. Promote {theme} in {settings.target_location} to "
-        f"{settings.target_audience}. Tone: {settings.brand_tone}. Put the main local search phrase naturally in "
-        f"the first two sentences; use closely related travel and service keywords without keyword stuffing. "
+        f"{settings.target_audience}. Tone: {settings.brand_tone}. Use the exact primary keyword "
+        f"'{settings.seo_primary_keyword}' once, naturally, within the first two sentences. Use closely related "
+        f"travel and service keywords without keyword stuffing. "
         f"Make no unverifiable price, ranking, safety, availability, or service claims. Include this exact call to "
         f"action: '{settings.call_to_action}'. Include phone {settings.phone} and website {settings.website}. "
         f"End with these hashtags: {settings.hashtags}. Return only the finished caption, with no heading, notes, "

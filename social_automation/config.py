@@ -34,6 +34,7 @@ class Settings:
     website: str
     call_to_action: str
     hashtags: str
+    seo_primary_keyword: str
     logo_path: Path
     brand_config: dict
     gemini_api_key: str
@@ -85,6 +86,7 @@ class Settings:
             website=_required("WEBSITE"),
             call_to_action=os.getenv("CALL_TO_ACTION", "Learn more"),
             hashtags=os.getenv("HASHTAGS", ""),
+            seo_primary_keyword=_required("SEO_PRIMARY_KEYWORD"),
             logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.png")),
             brand_config=brand_config,
             gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed and ai_provider == "gemini"),
