@@ -7,15 +7,15 @@ from social_automation.pipeline import _prompts, run
 
 def settings(tmp_path: Path) -> Settings:
     return Settings(
-        dry_run=True, offline_dry_run=True, log_level="INFO", ai_provider="gemini", brand_name="Road Air Fly India",
+        dry_run=True, offline_dry_run=True, log_level="INFO", brand_name="Road Air Fly India",
         business_type="car rental", target_location="Chandigarh", target_audience="families",
         brand_tone="professional", primary_color="#0B1F3A", secondary_color="#FFFFFF",
         phone="+91 123", website="https://example.com", call_to_action="Book today",
         hashtags="#Travel", seo_primary_keyword="self drive cars in Chandigarh", logo_path=tmp_path / "missing.png",
         brand_config={"content_themes": ["airport transfers"], "prohibited_claims": ["cheapest"]},
-        gemini_api_key="", gemini_text_model="gemini-3.6-flash", gemini_image_model="gemini-3.1-flash-image",
+        gemini_api_key="", gemini_text_model="gemini-3.6-flash",
         cloudflare_account_id="", cloudflare_api_token="", cloudflare_image_model="image",
-        cloudflare_text_model="text", r2_access_key_id="", r2_secret_access_key="",
+        r2_access_key_id="", r2_secret_access_key="",
         r2_bucket_name="", r2_public_base_url="", r2_endpoint_url="", meta_graph_version="v23.0",
         meta_access_token="", facebook_page_id="", instagram_account_id="",
     )
@@ -33,6 +33,13 @@ def test_caption_prompt_has_local_seo_and_claim_guardrails(tmp_path):
     assert "without keyword stuffing" in caption_prompt
     assert "unverifiable" in caption_prompt
     assert "cheapest" in caption_prompt
+
+
+def test_image_prompt_request_has_flux_composition_guardrails(tmp_path):
+    image_prompt_request, _ = _prompts(settings(tmp_path), date(2026, 8, 2))
+    assert "negative space near the bottom" in image_prompt_request
+    assert "Do not request text" in image_prompt_request
+    assert "unsafe driving" in image_prompt_request
 
 
 def test_offline_dry_run_creates_image(tmp_path, monkeypatch):

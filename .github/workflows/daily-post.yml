@@ -27,7 +27,6 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       OFFLINE_DRY_RUN: "false"
       LOG_LEVEL: INFO
-      AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       BRAND_NAME: ${{ vars.BRAND_NAME }}
       BUSINESS_TYPE: ${{ vars.BUSINESS_TYPE }}
       TARGET_LOCATION: ${{ vars.TARGET_LOCATION }}
@@ -42,11 +41,9 @@ jobs:
       SEO_PRIMARY_KEYWORD: ${{ vars.SEO_PRIMARY_KEYWORD }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
-      GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_IMAGE_MODEL: ${{ vars.CLOUDFLARE_IMAGE_MODEL }}
-      CLOUDFLARE_TEXT_MODEL: ${{ vars.CLOUDFLARE_TEXT_MODEL }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}

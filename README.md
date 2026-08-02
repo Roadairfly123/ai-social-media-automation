@@ -1,22 +1,23 @@
 # AI Social Media Automation
 
-Production-oriented Python automation that creates one branded promotional post per day with Google Gemini (or optional Cloudflare Workers AI), stores its image in Cloudflare R2, and publishes it to a Facebook Page and an Instagram Professional account through the official Meta Graph API. No passwords or browser automation are used.
+Production-oriented Python automation that uses Google Gemini for SEO copy and image-prompt writing, Cloudflare Workers AI Flux for image generation, Cloudflare R2 for image storage, and the official Meta Graph API for Facebook and Instagram publishing. No passwords or browser automation are used.
 
 ## What it does
 
 1. Selects a deterministic content theme for the date.
-2. Uses Gemini to write a locally SEO-friendly caption and generate a text-free square source image.
-3. Crops the image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and optional logo.
-4. Uploads the final JPEG to a public Cloudflare R2 URL.
-5. Publishes the image to Facebook and Instagram through Meta Graph API.
-6. Stores completion state in R2 so workflow reruns do not create duplicate posts.
+2. Uses Gemini to write a locally SEO-friendly caption and a detailed, guarded image prompt.
+3. Uses Cloudflare Flux to generate the text-free square source image from that prompt.
+4. Crops the image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and optional logo.
+5. Uploads the final JPEG to a public Cloudflare R2 URL.
+6. Publishes the image to Facebook and Instagram through Meta Graph API.
+7. Stores completion state in R2 so workflow reruns do not create duplicate posts.
 
 HTTP calls retry transient failures and rate limits with exponential backoff. JSON logs are emitted to standard output for GitHub Actions.
 
 ## Safety model
 
 - `DRY_RUN=true` generates the image and caption locally but does not touch R2 or Meta.
-- `OFFLINE_DRY_RUN=true` also avoids Workers AI and generates a placeholder preview. This is useful for setup checks and tests.
+- `OFFLINE_DRY_RUN=true` also avoids Gemini and Workers AI and generates a placeholder preview. This is useful for setup checks and tests.
 - Production mode validates required credentials at startup.
 - Secrets belong in GitHub Actions secrets, never in source files.
 - The workflow has read-only repository permissions and a concurrency lock.
@@ -51,7 +52,7 @@ The preview is written to `output/post-YYYY-MM-DD.jpg`. For a real Gemini previe
 1. Open Google AI Studio and create a Gemini API key for a dedicated project.
 2. Save it locally as `GEMINI_API_KEY`, or as an encrypted GitHub Actions secret with that exact name.
 3. Set `AI_PROVIDER=gemini`.
-4. Use `gemini-3.6-flash` for captions and `gemini-3.1-flash-image` for square promotional images, or replace the model variables when Google changes availability for your account.
+4. Use `gemini-3.6-flash` for captions and Flux prompt writing; Gemini does not generate the image in this setup.
 5. Start with a manual dry run and review the image, local keywords, factual accuracy, CTA, phone number, website, and hashtags.
 
 The caption prompt targets local discovery without keyword stuffing. It explicitly blocks unverifiable ranking, price, safety, availability, and service claims. Social captions are not a substitute for website technical SEO, structured data, or a Google Business Profile.
@@ -62,9 +63,7 @@ Run tests with:
 pytest
 ```
 
-## Optional Cloudflare Workers AI fallback
-
-Set `AI_PROVIDER=cloudflare`, then:
+## Cloudflare Workers AI Flux setup
 
 1. Enable Workers AI in the Cloudflare dashboard.
 2. Create an API token with permission to run Workers AI for the account.
@@ -111,11 +110,10 @@ Create these encrypted **secrets**:
 
 Create these non-secret **variables**:
 
-- `AI_PROVIDER` (use `gemini`)
-- `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`
+- `GEMINI_TEXT_MODEL`
 - `BRAND_NAME`, `BUSINESS_TYPE`, `TARGET_LOCATION`, `TARGET_AUDIENCE`, `BRAND_TONE`
 - `PRIMARY_COLOR`, `SECONDARY_COLOR`, `PHONE`, `WEBSITE`, `CALL_TO_ACTION`, `HASHTAGS`, `SEO_PRIMARY_KEYWORD`
-- `CLOUDFLARE_IMAGE_MODEL`, `CLOUDFLARE_TEXT_MODEL`
+- `CLOUDFLARE_IMAGE_MODEL`
 - `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`, `R2_ENDPOINT_URL`
 - `META_GRAPH_VERSION`, `META_FACEBOOK_PAGE_ID`, `META_INSTAGRAM_ACCOUNT_ID`
 
