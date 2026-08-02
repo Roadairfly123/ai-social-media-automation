@@ -35,7 +35,7 @@ copy .env.example .env  # Windows
 # cp .env.example .env  # macOS/Linux
 ```
 
-Edit `.env`, leaving `DRY_RUN=true`. Customize `config/brand.json`. Add a transparent PNG at `assets/logo.png`; the overlay works without a logo if the file is absent.
+Edit `.env`, leaving `DRY_RUN=true`. Customize `config/brand.json`. The approved brand logo is stored at `assets/logo.jpg`; the automation uses that exact file on every post rather than asking AI to recreate it.
 
 For a credential-free preview:
 
@@ -145,7 +145,7 @@ Scheduled events publish by default. Disable the workflow in GitHub Actions unti
 
 ```text
 .github/workflows/daily-post.yml  Scheduled/manual workflow
-assets/                           Optional logo
+assets/logo.jpg                   Approved logo reused on every post
 config/brand.json                 Themes and content guardrails
 social_automation/                AI, storage, overlay, Meta, and pipeline modules
 tests/                            Offline tests

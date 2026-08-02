@@ -80,7 +80,7 @@ class Settings:
             call_to_action=os.getenv("CALL_TO_ACTION", "Learn more"),
             hashtags=os.getenv("HASHTAGS", ""),
             seo_primary_keyword=_required("SEO_PRIMARY_KEYWORD"),
-            logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.png")),
+            logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.jpg")),
             brand_config=brand_config,
             gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed),
             gemini_text_model=os.getenv("GEMINI_TEXT_MODEL") or "gemini-3.6-flash",
