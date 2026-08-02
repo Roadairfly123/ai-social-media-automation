@@ -16,8 +16,20 @@ class TelegramReviewer:
             raise RuntimeError(f"Telegram API error: {payload.get('description', 'unknown error')}")
         return payload["result"]
 
-    def send_review(self, image_path: Path, caption: str, image_prompt: str, run_date: str) -> dict:
-        photo_caption = f"DRAFT • {run_date}\n\n{caption}"[:1024]
+    def send_review(
+        self, image_path: Path, caption: str, image_prompt: str, run_date: str,
+        quality: dict | None = None,
+    ) -> dict:
+        quality = quality or {}
+        if quality.get("enabled"):
+            status = "PASS" if quality.get("passed") else "MANUAL REVIEW REQUIRED"
+            quality_line = (
+                f"Quality: {status} | {quality.get('score')}/10 | "
+                f"{quality.get('attempts')} attempt(s)\n"
+            )
+        else:
+            quality_line = ""
+        photo_caption = f"DRAFT | {run_date}\n{quality_line}\n{caption}"[:1024]
         with image_path.open("rb") as image_file:
             photo = self._result(
                 self.session.post(
@@ -30,7 +42,13 @@ class TelegramReviewer:
         prompt_message = self._result(
             self.session.post(
                 f"{self.base}/sendMessage",
-                data={"chat_id": self.chat_id, "text": f"Image prompt used:\n\n{image_prompt}"[:4096]},
+                data={
+                    "chat_id": self.chat_id,
+                    "text": (
+                        f"Image prompt used:\n\n{image_prompt}\n\nQuality issues: "
+                        f"{', '.join(quality.get('issues') or []) or 'None'}"
+                    )[:4096],
+                },
                 timeout=(10, 60),
             )
         )

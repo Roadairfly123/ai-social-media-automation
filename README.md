@@ -7,11 +7,16 @@ Production-oriented Python automation that uses Google Gemini for SEO copy and i
 1. Selects a deterministic content theme for the date.
 2. Uses Gemini to write a locally SEO-friendly caption and a detailed, guarded image prompt.
 3. Uses Cloudflare Flux to generate the text-free square source image from that prompt.
-4. Crops the image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and optional logo.
-5. Sends the image and caption to Telegram, followed by the exact image prompt for review.
-6. Keeps Meta/R2 publishing disabled while the workflow safety lock is active.
+4. Uses Gemini Vision as a quality gate; weak images are regenerated with a corrected prompt, up to three times.
+5. Crops the best image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and approved logo.
+6. Sends the image, caption, quality score, attempt count, and exact prompt to Telegram for review.
+7. Keeps Meta/R2 publishing disabled while the workflow safety lock is active.
 
 HTTP calls retry transient failures and rate limits with exponential backoff. JSON logs are emitted to standard output for GitHub Actions.
+
+## AI image quality gate
+
+`QUALITY_GATE_ENABLED=true` reviews every raw Flux image before branding. Gemini rejects malformed vehicle details, blur, random text or watermarks, unsafe scenes, awkward crops, and images without clean overlay space. A failed review supplies a corrected prompt for the next Flux attempt. `QUALITY_MIN_SCORE` defaults to `8.0`, and `QUALITY_MAX_ATTEMPTS` defaults to `3` (maximum `5`). If no attempt passes, the highest-scoring image is still delivered to Telegram with **MANUAL REVIEW REQUIRED**, so the workflow remains reviewable instead of silently failing.
 
 ## Safety model
 
