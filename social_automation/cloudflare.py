@@ -51,8 +51,9 @@ class WorkersAI:
 
     def evaluate_image(self, image: Image.Image, original_prompt: str, threshold: float) -> dict:
         buffer = io.BytesIO()
-        image.convert("RGB").save(buffer, "JPEG", quality=90)
-        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+        review_image = image.convert("RGB")
+        review_image.thumbnail((768, 768), Image.Resampling.LANCZOS)
+        review_image.save(buffer, "JPEG", quality=82, optimize=True)
         review_prompt = (
             "You are a strict quality-control reviewer for a premium car-rental advertisement. "
             "Inspect the attached AI-generated source image before any text overlay. Score it from 0 to 10. "
@@ -66,8 +67,8 @@ class WorkersAI:
         response = self._post(
             self.text_model,
             {
-                "messages": [{"role": "user", "content": review_prompt}],
-                "image": f"data:image/jpeg;base64,{encoded}",
+                "prompt": review_prompt,
+                "image": list(buffer.getvalue()),
                 "max_tokens": 900,
                 "temperature": 0.1,
             },
