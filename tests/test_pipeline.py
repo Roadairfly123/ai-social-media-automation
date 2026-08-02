@@ -2,7 +2,7 @@ from datetime import date
 from pathlib import Path
 
 from social_automation.config import Settings
-from social_automation.pipeline import _prompts, run
+from social_automation.pipeline import _prompts, _vehicle, run
 
 
 def settings(tmp_path: Path) -> Settings:
@@ -12,7 +12,10 @@ def settings(tmp_path: Path) -> Settings:
         brand_tone="professional", primary_color="#0B1F3A", secondary_color="#FFFFFF",
         phone="+91 123", website="https://example.com", call_to_action="Book today",
         hashtags="#Travel", seo_primary_keyword="self drive cars in Chandigarh", logo_path=tmp_path / "missing.png",
-        brand_config={"content_themes": ["airport transfers"], "prohibited_claims": ["cheapest"]},
+        brand_config={
+            "content_themes": ["airport transfers"], "prohibited_claims": ["cheapest"],
+            "approved_fleet": ["Hyundai Creta"],
+        },
         telegram_review_enabled=False, telegram_bot_token="", telegram_chat_id="",
         gemini_api_key="", gemini_text_model="gemini-3.6-flash",
         quality_gate_enabled=True, quality_min_score=8.0, quality_max_attempts=3,
@@ -26,6 +29,15 @@ def settings(tmp_path: Path) -> Settings:
 def test_prompts_are_deterministic(tmp_path):
     value = settings(tmp_path)
     assert _prompts(value, date(2026, 8, 2)) == _prompts(value, date(2026, 8, 2))
+
+
+def test_approved_vehicle_is_used_in_both_prompts(tmp_path):
+    value = settings(tmp_path)
+    image_prompt, caption_prompt = _prompts(value, date(2026, 8, 2))
+    assert _vehicle(value, date(2026, 8, 2)) == "Hyundai Creta"
+    assert "Hyundai Creta" in image_prompt
+    assert "Hyundai Creta" in caption_prompt
+    assert "Do not state its price" in caption_prompt
 
 
 def test_caption_prompt_has_local_seo_and_claim_guardrails(tmp_path):

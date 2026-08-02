@@ -4,14 +4,36 @@
     "family road trips",
     "business travel",
     "weekend getaways",
-    "comfortable chauffeur-driven journeys"
+    "comfortable self-drive journeys"
   ],
   "prohibited_claims": [
     "cheapest",
     "guaranteed lowest price",
     "number one"
   ],
-  "approved_fleet": [],
+  "approved_fleet": [
+    "Maruti Alto K10",
+    "Maruti Celerio",
+    "Hyundai i10",
+    "Maruti Swift",
+    "Hyundai i20",
+    "Maruti Baleno",
+    "Maruti Swift Dzire",
+    "Honda Amaze",
+    "Honda City",
+    "Maruti Brezza",
+    "Hyundai Venue",
+    "Hyundai Creta",
+    "Mahindra Scorpio Classic",
+    "Toyota Innova Crysta",
+    "Mahindra XUV500",
+    "Mahindra Thar",
+    "Mahindra Thar Roxx",
+    "Mahindra Scorpio N",
+    "Toyota Fortuner Legender",
+    "Jeep Wrangler Rubicon",
+    "Land Rover Defender"
+  ],
   "market_reference_fleet_path": "config/market_reference_fleet.json",
   "image_style": "premium editorial travel photography, realistic Indian setting, clean composition, no text, no logos, no watermarks"
 }
