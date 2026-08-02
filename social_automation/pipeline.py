@@ -25,14 +25,25 @@ def _theme(settings: Settings, run_date: date) -> str:
     return random.Random(seed).choice(themes)
 
 
+def _vehicle(settings: Settings, run_date: date) -> str:
+    fleet = settings.brand_config.get("approved_fleet") or []
+    if not fleet:
+        return "a realistic premium self-drive car"
+    seed = int(hashlib.sha256(f"vehicle:{run_date.isoformat()}".encode()).hexdigest()[:8], 16)
+    return random.Random(seed).choice(fleet)
+
+
 def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
     theme = _theme(settings, run_date)
+    vehicle = _vehicle(settings, run_date)
     banned = ", ".join(settings.brand_config.get("prohibited_claims", []))
     image_style = settings.brand_config.get("image_style", "realistic premium photography, no text")
     image_prompt_request = (
         f"Write one production-ready English text-to-image prompt for a square social post for "
         f"{settings.brand_name}, a {settings.business_type} business in {settings.target_location}. Theme: {theme}. "
-        f"Audience: {settings.target_audience}. Required style: {image_style}. Describe a realistic car, location, "
+        f"Feature this approved fleet vehicle: {vehicle}. Audience: {settings.target_audience}. Required style: "
+        f"{image_style}. Make the vehicle visually recognizable with realistic proportions and correct body style, "
+        f"and describe the location, "
         f"composition, camera angle, lighting, and premium color mood. Leave clean negative space near the bottom "
         f"for a separate brand overlay. Do not request text, typography, logos, watermarks, people with distorted "
         f"features, impossible vehicle details, or unsafe driving. Return only the final image prompt."
@@ -40,7 +51,8 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
     caption_prompt = (
         f"Act as a local social-media SEO copywriter. Write one natural, conversion-focused caption under 700 "
         f"characters for {settings.brand_name}. Promote {theme} in {settings.target_location} to "
-        f"{settings.target_audience}. Tone: {settings.brand_tone}. Use the exact primary keyword "
+        f"{settings.target_audience}. Feature this available fleet vehicle naturally: {vehicle}. "
+        f"Do not state its price, model year, fuel, transmission, or availability dates. Tone: {settings.brand_tone}. Use the exact primary keyword "
         f"'{settings.seo_primary_keyword}' once, naturally, within the first two sentences. Use closely related "
         f"travel and service keywords without keyword stuffing. "
         f"Make no unverifiable price, ranking, safety, availability, or service claims. Include this exact call to "
