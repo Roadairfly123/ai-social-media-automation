@@ -34,7 +34,22 @@
     "Jeep Wrangler Rubicon",
     "Land Rover Defender"
   ],
+  "verified_benefits": [
+    "24/7 Support",
+    "Insured Vehicles",
+    "GPS Enabled",
+    "Doorstep Delivery Across Punjab"
+  ],
+  "rental_requirements": [
+    "Valid documents and verification required",
+    "Security deposit required"
+  ],
+  "content_locations": [
+    "Chandigarh",
+    "Mohali",
+    "scenic Punjab road-trip destination"
+  ],
   "market_reference_fleet_path": "config/market_reference_fleet.json",
-  "image_style": "premium editorial travel photography, realistic Indian setting, clean composition, no text, no logos, no watermarks"
+  "image_style": "high-end commercial automotive advertising photography, photorealistic Indian setting, natural reflections, realistic vehicle geometry and materials, crisp professional lighting, premium blue and white campaign mood, clean composition, no text, no logos, no watermarks, never CGI-looking or plastic-looking"
 }
 

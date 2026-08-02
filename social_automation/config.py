@@ -84,7 +84,7 @@ class Settings:
             secondary_color=os.getenv("SECONDARY_COLOR", "#FFFFFF"),
             phone=_required("PHONE"),
             website=_required("WEBSITE"),
-            call_to_action=os.getenv("CALL_TO_ACTION", "Learn more"),
+            call_to_action=os.getenv("CALL_TO_ACTION", "BOOK NOW"),
             hashtags=os.getenv("HASHTAGS", ""),
             seo_primary_keyword=_required("SEO_PRIMARY_KEYWORD"),
             logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.jpg")),
