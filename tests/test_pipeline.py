@@ -53,7 +53,8 @@ def test_caption_prompt_has_local_seo_and_claim_guardrails(tmp_path):
 
 def test_image_prompt_request_has_flux_composition_guardrails(tmp_path):
     image_prompt_request, _ = _prompts(settings(tmp_path), date(2026, 8, 2))
-    assert "negative space near the bottom" in image_prompt_request
+    assert "negative space on the left" in image_prompt_request
+    assert "vehicle on the right half" in image_prompt_request
     assert "Do not request text" in image_prompt_request
     assert "unsafe driving" in image_prompt_request
 

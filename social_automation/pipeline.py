@@ -53,8 +53,9 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
         f"{settings.target_audience}. Required style: "
         f"{image_style}. Make the vehicle visually recognizable with realistic proportions and correct body style, "
         f"and describe the location, "
-        f"composition, camera angle, lighting, and premium color mood. Leave clean negative space near the bottom "
-        f"for a separate brand overlay. Do not request text, typography, logos, watermarks, people with distorted "
+        f"composition, camera angle, lighting, and premium color mood. Position the complete vehicle on the right half "
+        f"with clean white-friendly negative space on the left and keep the lower area uncluttered for a professional "
+        f"infographic overlay. Do not request text, typography, logos, watermarks, people with distorted "
         f"features, impossible vehicle details, or unsafe driving. Return only the final image prompt."
     )
     caption_prompt = (
