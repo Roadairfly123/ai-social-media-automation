@@ -1,11 +1,11 @@
 # AI Social Media Automation
 
-Production-oriented Python automation that creates one branded promotional post per day, stores its image in Cloudflare R2, and publishes it to a Facebook Page and an Instagram Professional account through the official Meta Graph API. No passwords or browser automation are used.
+Production-oriented Python automation that creates one branded promotional post per day with Google Gemini (or optional Cloudflare Workers AI), stores its image in Cloudflare R2, and publishes it to a Facebook Page and an Instagram Professional account through the official Meta Graph API. No passwords or browser automation are used.
 
 ## What it does
 
 1. Selects a deterministic content theme for the date.
-2. Uses Cloudflare Workers AI to write a caption and generate a text-free source image.
+2. Uses Gemini to write a locally SEO-friendly caption and generate a text-free square source image.
 3. Crops the image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and optional logo.
 4. Uploads the final JPEG to a public Cloudflare R2 URL.
 5. Publishes the image to Facebook and Instagram through Meta Graph API.
@@ -44,7 +44,17 @@ set OFFLINE_DRY_RUN=true   # Windows Command Prompt
 python main.py --dry-run
 ```
 
-The preview is written to `output/post-YYYY-MM-DD.jpg`. For a real Workers AI preview, set `OFFLINE_DRY_RUN=false` and add the two Cloudflare AI credentials while keeping `DRY_RUN=true`.
+The preview is written to `output/post-YYYY-MM-DD.jpg`. For a real Gemini preview, set `OFFLINE_DRY_RUN=false`, add `GEMINI_API_KEY`, and keep `DRY_RUN=true`.
+
+## Google Gemini setup
+
+1. Open Google AI Studio and create a Gemini API key for a dedicated project.
+2. Save it locally as `GEMINI_API_KEY`, or as an encrypted GitHub Actions secret with that exact name.
+3. Set `AI_PROVIDER=gemini`.
+4. Use `gemini-3.6-flash` for captions and `gemini-3.1-flash-image` for square promotional images, or replace the model variables when Google changes availability for your account.
+5. Start with a manual dry run and review the image, local keywords, factual accuracy, CTA, phone number, website, and hashtags.
+
+The caption prompt targets local discovery without keyword stuffing. It explicitly blocks unverifiable ranking, price, safety, availability, and service claims. Social captions are not a substitute for website technical SEO, structured data, or a Google Business Profile.
 
 Run tests with:
 
@@ -52,7 +62,9 @@ Run tests with:
 pytest
 ```
 
-## Cloudflare Workers AI
+## Optional Cloudflare Workers AI fallback
+
+Set `AI_PROVIDER=cloudflare`, then:
 
 1. Enable Workers AI in the Cloudflare dashboard.
 2. Create an API token with permission to run Workers AI for the account.
@@ -90,6 +102,7 @@ Repository **Settings → Secrets and variables → Actions**.
 
 Create these encrypted **secrets**:
 
+- `GEMINI_API_KEY`
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
 - `R2_ACCESS_KEY_ID`
@@ -98,6 +111,8 @@ Create these encrypted **secrets**:
 
 Create these non-secret **variables**:
 
+- `AI_PROVIDER` (use `gemini`)
+- `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`
 - `BRAND_NAME`, `BUSINESS_TYPE`, `TARGET_LOCATION`, `TARGET_AUDIENCE`, `BRAND_TONE`
 - `PRIMARY_COLOR`, `SECONDARY_COLOR`, `PHONE`, `WEBSITE`, `CALL_TO_ACTION`, `HASHTAGS`
 - `CLOUDFLARE_IMAGE_MODEL`, `CLOUDFLARE_TEXT_MODEL`
@@ -108,7 +123,7 @@ The schedule is `05:00 UTC`, which is `10:30 Asia/Kolkata`. GitHub scheduled wor
 
 ### Safe rollout
 
-1. Configure variables, Workers AI secrets, and brand assets.
+1. Configure variables, the Gemini API secret, and brand assets.
 2. Run **Actions → Daily promotional post → Run workflow** with `dry_run=true`.
 3. Download and review the `social-post-preview` artifact and workflow logs.
 4. Configure R2 and Meta secrets.

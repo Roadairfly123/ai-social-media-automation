@@ -27,6 +27,7 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       OFFLINE_DRY_RUN: "false"
       LOG_LEVEL: INFO
+      AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       BRAND_NAME: ${{ vars.BRAND_NAME }}
       BUSINESS_TYPE: ${{ vars.BUSINESS_TYPE }}
       TARGET_LOCATION: ${{ vars.TARGET_LOCATION }}
@@ -38,6 +39,9 @@ jobs:
       WEBSITE: ${{ vars.WEBSITE }}
       CALL_TO_ACTION: ${{ vars.CALL_TO_ACTION }}
       HASHTAGS: ${{ vars.HASHTAGS }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
+      GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_IMAGE_MODEL: ${{ vars.CLOUDFLARE_IMAGE_MODEL }}
@@ -67,4 +71,3 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 7
-

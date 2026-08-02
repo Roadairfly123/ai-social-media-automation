@@ -22,6 +22,7 @@ class Settings:
     dry_run: bool
     offline_dry_run: bool
     log_level: str
+    ai_provider: str
     brand_name: str
     business_type: str
     target_location: str
@@ -35,6 +36,9 @@ class Settings:
     hashtags: str
     logo_path: Path
     brand_config: dict
+    gemini_api_key: str
+    gemini_text_model: str
+    gemini_image_model: str
     cloudflare_account_id: str
     cloudflare_api_token: str
     cloudflare_image_model: str
@@ -60,12 +64,16 @@ class Settings:
         def maybe_required(name: str, needed: bool) -> str:
             return _required(name) if needed else os.getenv(name, "").strip()
 
+        ai_provider = (os.getenv("AI_PROVIDER") or "gemini").strip().lower()
+        if ai_provider not in {"gemini", "cloudflare"}:
+            raise ValueError("AI_PROVIDER must be 'gemini' or 'cloudflare'")
         ai_needed = not offline
         publish_needed = not dry_run
         return cls(
             dry_run=dry_run,
             offline_dry_run=offline,
             log_level=os.getenv("LOG_LEVEL", "INFO"),
+            ai_provider=ai_provider,
             brand_name=_required("BRAND_NAME"),
             business_type=_required("BUSINESS_TYPE"),
             target_location=_required("TARGET_LOCATION"),
@@ -79,8 +87,11 @@ class Settings:
             hashtags=os.getenv("HASHTAGS", ""),
             logo_path=Path(os.getenv("LOGO_PATH", "assets/logo.png")),
             brand_config=brand_config,
-            cloudflare_account_id=maybe_required("CLOUDFLARE_ACCOUNT_ID", ai_needed),
-            cloudflare_api_token=maybe_required("CLOUDFLARE_API_TOKEN", ai_needed),
+            gemini_api_key=maybe_required("GEMINI_API_KEY", ai_needed and ai_provider == "gemini"),
+            gemini_text_model=os.getenv("GEMINI_TEXT_MODEL") or "gemini-3.6-flash",
+            gemini_image_model=os.getenv("GEMINI_IMAGE_MODEL") or "gemini-3.1-flash-image",
+            cloudflare_account_id=maybe_required("CLOUDFLARE_ACCOUNT_ID", ai_needed and ai_provider == "cloudflare"),
+            cloudflare_api_token=maybe_required("CLOUDFLARE_API_TOKEN", ai_needed and ai_provider == "cloudflare"),
             cloudflare_image_model=os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"),
             cloudflare_text_model=os.getenv("CLOUDFLARE_TEXT_MODEL", "@cf/meta/llama-3.1-8b-instruct"),
             r2_access_key_id=maybe_required("R2_ACCESS_KEY_ID", publish_needed),
@@ -93,4 +104,3 @@ class Settings:
             facebook_page_id=maybe_required("META_FACEBOOK_PAGE_ID", publish_needed),
             instagram_account_id=maybe_required("META_INSTAGRAM_ACCOUNT_ID", publish_needed),
         )
-

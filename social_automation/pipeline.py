@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 
 from .cloudflare import WorkersAI
 from .config import Settings
+from .gemini import GeminiAI
 from .meta import MetaPublisher
 from .overlay import apply_brand_overlay
 from .storage import R2Storage
@@ -32,10 +33,14 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
         f"{settings.target_location}. Theme: {theme}. Audience: {settings.target_audience}. Style: {image_style}."
     )
     caption_prompt = (
-        f"Write one social media caption under 700 characters for {settings.brand_name}. Promote {theme} in "
-        f"{settings.target_location}. Tone: {settings.brand_tone}. Include this exact call to action: "
-        f"'{settings.call_to_action}'. Include phone {settings.phone} and website {settings.website}. "
-        f"End with these hashtags: {settings.hashtags}. Do not use markdown headings or claims such as: {banned}."
+        f"Act as a local social-media SEO copywriter. Write one natural, conversion-focused caption under 700 "
+        f"characters for {settings.brand_name}. Promote {theme} in {settings.target_location} to "
+        f"{settings.target_audience}. Tone: {settings.brand_tone}. Put the main local search phrase naturally in "
+        f"the first two sentences; use closely related travel and service keywords without keyword stuffing. "
+        f"Make no unverifiable price, ranking, safety, availability, or service claims. Include this exact call to "
+        f"action: '{settings.call_to_action}'. Include phone {settings.phone} and website {settings.website}. "
+        f"End with these hashtags: {settings.hashtags}. Return only the finished caption, with no heading, notes, "
+        f"quotation marks, or markdown. Never use claims such as: {banned}."
     )
     return image_prompt, caption_prompt
 
@@ -74,10 +79,13 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
     if settings.offline_dry_run:
         source, caption = _offline_content(settings, run_date)
     else:
-        ai = WorkersAI(
-            settings.cloudflare_account_id, settings.cloudflare_api_token,
-            settings.cloudflare_image_model, settings.cloudflare_text_model,
-        )
+        if settings.ai_provider == "gemini":
+            ai = GeminiAI(settings.gemini_api_key, settings.gemini_text_model, settings.gemini_image_model)
+        else:
+            ai = WorkersAI(
+                settings.cloudflare_account_id, settings.cloudflare_api_token,
+                settings.cloudflare_image_model, settings.cloudflare_text_model,
+            )
         caption = ai.generate_caption(caption_prompt)
         source = ai.generate_image(image_prompt)
 
