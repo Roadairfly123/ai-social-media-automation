@@ -33,15 +33,24 @@ def _vehicle(settings: Settings, run_date: date) -> str:
     return random.Random(seed).choice(fleet)
 
 
+def _location(settings: Settings, run_date: date) -> str:
+    locations = settings.brand_config.get("content_locations") or [settings.target_location]
+    seed = int(hashlib.sha256(f"location:{run_date.isoformat()}".encode()).hexdigest()[:8], 16)
+    return random.Random(seed).choice(locations)
+
+
 def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
     theme = _theme(settings, run_date)
     vehicle = _vehicle(settings, run_date)
+    visual_location = _location(settings, run_date)
+    benefits = ", ".join(settings.brand_config.get("verified_benefits", []))
     banned = ", ".join(settings.brand_config.get("prohibited_claims", []))
     image_style = settings.brand_config.get("image_style", "realistic premium photography, no text")
     image_prompt_request = (
         f"Write one production-ready English text-to-image prompt for a square social post for "
         f"{settings.brand_name}, a {settings.business_type} business in {settings.target_location}. Theme: {theme}. "
-        f"Feature this approved fleet vehicle: {vehicle}. Audience: {settings.target_audience}. Required style: "
+        f"Feature this approved fleet vehicle: {vehicle}, photographed in {visual_location}. Audience: "
+        f"{settings.target_audience}. Required style: "
         f"{image_style}. Make the vehicle visually recognizable with realistic proportions and correct body style, "
         f"and describe the location, "
         f"composition, camera angle, lighting, and premium color mood. Leave clean negative space near the bottom "
@@ -52,7 +61,9 @@ def _prompts(settings: Settings, run_date: date) -> tuple[str, str]:
         f"Act as a local social-media SEO copywriter. Write one natural, conversion-focused caption under 700 "
         f"characters for {settings.brand_name}. Promote {theme} in {settings.target_location} to "
         f"{settings.target_audience}. Feature this available fleet vehicle naturally: {vehicle}. "
-        f"Do not state its price, model year, fuel, transmission, or availability dates. Tone: {settings.brand_tone}. Use the exact primary keyword "
+        f"Only these service benefits are verified and may be mentioned when relevant: {benefits}. "
+        f"Do not state its price, model year, fuel, transmission, availability dates, free delivery, or no security deposit. "
+        f"Tone: {settings.brand_tone}. Use the exact primary keyword "
         f"'{settings.seo_primary_keyword}' once, naturally, within the first two sentences. Use closely related "
         f"travel and service keywords without keyword stuffing. "
         f"Make no unverifiable price, ranking, safety, availability, or service claims. Include this exact call to "
@@ -78,6 +89,7 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
     run_date = run_date or date.today()
     day = run_date.isoformat()
     image_prompt_request, caption_prompt = _prompts(settings, run_date)
+    vehicle = _vehicle(settings, run_date)
     LOGGER.info("Starting daily post", extra={"event": "run_started", "run_date": day})
 
     storage = None
@@ -99,20 +111,23 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
         image_prompt = image_prompt_request
         quality_report = {"enabled": False, "passed": True, "score": None, "attempts": 0, "issues": []}
     else:
-        gemini = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
-        caption = gemini.generate_caption(caption_prompt)
-        image_prompt = gemini.generate_image_prompt(image_prompt_request)
         cloudflare = WorkersAI(
             settings.cloudflare_account_id, settings.cloudflare_api_token,
-            settings.cloudflare_image_model, "",
+            settings.cloudflare_image_model, settings.cloudflare_vision_model,
         )
+        if settings.content_ai_provider == "gemini":
+            content_ai = GeminiAI(settings.gemini_api_key, settings.gemini_text_model)
+        else:
+            content_ai = cloudflare
+        caption = content_ai.generate_caption(caption_prompt)
+        image_prompt = content_ai.generate_image_prompt(image_prompt_request)
         if settings.quality_gate_enabled:
             best = None
             reviews = []
             current_prompt = image_prompt
             for attempt in range(1, settings.quality_max_attempts + 1):
                 candidate = cloudflare.generate_image(current_prompt)
-                review = gemini.evaluate_image(candidate, current_prompt, settings.quality_min_score)
+                review = content_ai.evaluate_image(candidate, current_prompt, settings.quality_min_score)
                 review["attempt"] = attempt
                 reviews.append(review)
                 LOGGER.info(
@@ -142,7 +157,7 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
 
     caption = record.get("caption") or caption
     final_image = apply_brand_overlay(
-        source, settings.brand_name, settings.call_to_action, settings.phone,
+        source, settings.brand_name, vehicle, settings.call_to_action, settings.phone, settings.website,
         settings.primary_color, settings.secondary_color, settings.logo_path,
     )
     output_dir = Path("output")
