@@ -1,6 +1,6 @@
 # AI Social Media Automation
 
-Production-oriented Python automation that uses Google Gemini for SEO copy and image-prompt writing, Cloudflare Workers AI Flux for image generation, Cloudflare R2 for image storage, and the official Meta Graph API for Facebook and Instagram publishing. No passwords or browser automation are used.
+Production-oriented Python automation that uses Google Gemini for SEO copy and image-prompt writing, Cloudflare Workers AI Flux for image generation, and Telegram as a human review inbox. Cloudflare R2 and Meta publishing code remains available for a later, explicitly enabled production phase. No passwords or browser automation are used.
 
 ## What it does
 
@@ -8,15 +8,15 @@ Production-oriented Python automation that uses Google Gemini for SEO copy and i
 2. Uses Gemini to write a locally SEO-friendly caption and a detailed, guarded image prompt.
 3. Uses Cloudflare Flux to generate the text-free square source image from that prompt.
 4. Crops the image to 1080×1080 and adds a Pillow-based brand panel, CTA, phone number, and optional logo.
-5. Uploads the final JPEG to a public Cloudflare R2 URL.
-6. Publishes the image to Facebook and Instagram through Meta Graph API.
-7. Stores completion state in R2 so workflow reruns do not create duplicate posts.
+5. Sends the image and caption to Telegram, followed by the exact image prompt for review.
+6. Keeps Meta/R2 publishing disabled while the workflow safety lock is active.
 
 HTTP calls retry transient failures and rate limits with exponential backoff. JSON logs are emitted to standard output for GitHub Actions.
 
 ## Safety model
 
 - `DRY_RUN=true` generates the image and caption locally but does not touch R2 or Meta.
+- With `TELEGRAM_REVIEW_ENABLED=true`, the dry run sends the review package to the configured Telegram chat.
 - `OFFLINE_DRY_RUN=true` also avoids Gemini and Workers AI and generates a placeholder preview. This is useful for setup checks and tests.
 - Production mode validates required credentials at startup.
 - Secrets belong in GitHub Actions secrets, never in source files.
@@ -72,6 +72,17 @@ pytest
 
 The default model names in `.env.example` are starting points. Test the selected models in dry-run mode before enabling publishing. The implementation supports either a binary image response or a JSON/base64 image response.
 
+## Telegram review setup
+
+1. In Telegram, open the verified `@BotFather` account and run `/newbot`.
+2. Choose a bot name and a unique username ending in `bot`.
+3. Save the returned token as the GitHub Actions secret `TELEGRAM_BOT_TOKEN`; treat it like a password.
+4. Open the new bot and press **Start**, because a bot cannot initiate a private conversation until the user messages it.
+5. Obtain the target chat ID and save it as the GitHub Actions secret `TELEGRAM_CHAT_ID`.
+6. Keep `DRY_RUN=true`. The scheduled workflow will send the image, caption, and image prompt to Telegram without calling Meta or R2.
+
+Telegram photo captions are limited, so the implementation caps the photo caption at 1,024 characters. The image-generation prompt is sent as a separate message.
+
 ## Cloudflare R2
 
 1. Create an R2 bucket.
@@ -104,6 +115,8 @@ Create these encrypted **secrets**:
 - `GEMINI_API_KEY`
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_CHAT_ID`
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 - `META_ACCESS_TOKEN`
@@ -129,7 +142,7 @@ The schedule is `05:00 UTC`, which is `10:30 Asia/Kolkata`. GitHub scheduled wor
 6. Run manually with `dry_run=false` and verify both platforms.
 7. Leave the scheduled workflow enabled only after that verification.
 
-Scheduled events publish by default. Disable the workflow in GitHub Actions until setup and manual verification are complete.
+Scheduled events are currently hard-locked to dry-run mode and deliver only to Telegram. Meta/R2 publishing must be explicitly enabled in a later reviewed change.
 
 ## Operations and troubleshooting
 

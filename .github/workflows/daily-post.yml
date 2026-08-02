@@ -24,9 +24,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      # Review stage safety lock: Telegram delivery only; never publish to Meta/R2.
+      DRY_RUN: "true"
       OFFLINE_DRY_RUN: "false"
       LOG_LEVEL: INFO
+      TELEGRAM_REVIEW_ENABLED: "true"
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       BRAND_NAME: ${{ vars.BRAND_NAME }}
       BUSINESS_TYPE: ${{ vars.BUSINESS_TYPE }}
       TARGET_LOCATION: ${{ vars.TARGET_LOCATION }}
@@ -61,8 +65,7 @@ jobs:
           cache: pip
       - run: pip install --requirement requirements.txt
       - run: python main.py
-      - name: Upload dry-run preview
-        if: ${{ env.DRY_RUN == 'true' }}
+      - name: Upload review preview
         uses: actions/upload-artifact@v4
         with:
           name: social-post-preview

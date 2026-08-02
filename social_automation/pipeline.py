@@ -13,6 +13,7 @@ from .gemini import GeminiAI
 from .meta import MetaPublisher
 from .overlay import apply_brand_overlay
 from .storage import R2Storage
+from .telegram import TelegramReviewer
 
 LOGGER = logging.getLogger(__name__)
 STATE_KEY = "automation/post-state.json"
@@ -105,8 +106,23 @@ def run(settings: Settings, run_date: date | None = None) -> dict:
     final_image.save(local_path, "JPEG", quality=92, optimize=True)
 
     if settings.dry_run:
+        telegram_result = {}
+        if settings.telegram_review_enabled:
+            telegram_result = TelegramReviewer(
+                settings.telegram_bot_token, settings.telegram_chat_id
+            ).send_review(local_path, caption, image_prompt, day)
+            LOGGER.info(
+                "Sent review to Telegram",
+                extra={"event": "telegram_review_sent", "run_date": day},
+            )
         LOGGER.info("Dry run complete", extra={"event": "dry_run_complete", "run_date": day})
-        return {"status": "dry_run", "image": str(local_path), "caption": caption, "image_prompt": image_prompt}
+        return {
+            "status": "dry_run",
+            "image": str(local_path),
+            "caption": caption,
+            "image_prompt": image_prompt,
+            **telegram_result,
+        }
 
     assert storage is not None
     object_key = f"posts/{day}/{hashlib.sha256(image_prompt.encode()).hexdigest()[:12]}.jpg"
