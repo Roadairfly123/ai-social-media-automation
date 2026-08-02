@@ -71,6 +71,19 @@ class WorkersAI:
                 "image": list(buffer.getvalue()),
                 "max_tokens": 900,
                 "temperature": 0.1,
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "type": "object",
+                        "properties": {
+                            "score": {"type": "number"},
+                            "passed": {"type": "boolean"},
+                            "issues": {"type": "array", "items": {"type": "string"}},
+                            "improved_prompt": {"type": "string"},
+                        },
+                        "required": ["score", "passed", "issues", "improved_prompt"],
+                    },
+                },
             },
         )
         data = response.json()
@@ -78,11 +91,16 @@ class WorkersAI:
         raw = result.get("response") if isinstance(result, dict) else None
         if not raw:
             raise RuntimeError("Workers AI returned an empty image review")
-        cleaned = raw.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         try:
-            parsed = json.loads(cleaned)
+            if isinstance(raw, dict):
+                parsed = raw
+            else:
+                cleaned = raw.strip()
+                if cleaned.startswith("```"):
+                    cleaned = cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+                if not cleaned.startswith("{") and "{" in cleaned and "}" in cleaned:
+                    cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}") + 1]
+                parsed = json.loads(cleaned)
             score = max(0.0, min(10.0, float(parsed["score"])))
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise RuntimeError("Workers AI returned an invalid image quality review") from exc
